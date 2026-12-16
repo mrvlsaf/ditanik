@@ -312,7 +312,7 @@ function DocumentForm({
           help="Add 1 to 100 lines. Totals update as you type."
         >
           <div className="overflow-x-auto">
-            <table className="table-stack w-full min-w-[640px] text-sm">
+            <table className="table-stack w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="text-left text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
                   <th scope="col" className="py-2 pr-3">

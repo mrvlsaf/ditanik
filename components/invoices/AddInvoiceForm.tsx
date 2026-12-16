@@ -195,7 +195,7 @@ export function AddInvoiceForm({
           help="Copy the lines from the invoice. Totals update as you type."
         >
           <div className="-mx-5 overflow-x-auto">
-            <table className="table-stack min-w-full text-sm">
+            <table className="table-stack min-w-full text-left text-sm">
               <thead className="border-y border-[var(--border)] bg-[var(--surface-muted)] text-left text-xs font-bold tracking-wide text-[#4d544d] uppercase">
                 <tr>
                   <th scope="col" className="px-3 py-2.5 first:pl-5">

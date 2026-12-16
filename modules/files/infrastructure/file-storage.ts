@@ -34,4 +34,6 @@ export type FileStorage = {
    */
   adopt(input: UploadedFileRef): Promise<StoredFile>;
   read(fileKey: string): Promise<StoredFileBytes>;
+  /** Removes a stored file. A file that is already gone is not an error. */
+  delete(fileKey: string): Promise<void>;
 };

@@ -27,7 +27,7 @@ const DELETE_TEXT: Record<Exclude<InvoiceType, "tax">, string> = {
   manufacturing: "This removes the invoice and its lines. This cannot be undone.",
 };
 
-/** The Download / View PDF button and the More menu on one row of the Invoices list. */
+/** The three-dot menu on one row of the Invoices list: view, download, open and delete. */
 export function InvoiceRowActions({
   type,
   id,
@@ -51,12 +51,21 @@ export function InvoiceRowActions({
 
   const open = OPEN_LINK[type];
   const items: ActionsMenuItem[] = [];
+  if (fileKey && fileName && type !== "tax") {
+    items.push({
+      kind: "button",
+      id: "view",
+      label: "View PDF",
+      onSelect: () => setIsViewerOpen(true),
+    });
+  }
   if (fileKey) {
     items.push({
       kind: "link",
       id: "download",
-      label: type === "tax" ? "Download file" : "Download PDF",
+      label: type === "tax" ? "Download" : "Download PDF",
       href: fileUrl(fileKey, true),
+      download: true,
     });
   }
   items.push({ kind: "link", id: "open", label: open.label, href: open.href });
@@ -74,26 +83,7 @@ export function InvoiceRowActions({
 
   return (
     <span className="flex items-center gap-2">
-      {fileKey && fileName ? (
-        type === "tax" ? (
-          <a href={fileUrl(fileKey, true)} className="btn-secondary">
-            Download
-          </a>
-        ) : (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setIsViewerOpen(true)}
-          >
-            View PDF
-          </button>
-        )
-      ) : null}
-      <ActionsMenu
-        items={items}
-        label={`Actions for invoice ${reference}`}
-        trigger="more"
-      />
+      <ActionsMenu items={items} label={`Actions for invoice ${reference}`} />
       {dialog}
       {isViewerOpen && fileKey && fileName ? (
         <DocumentViewer

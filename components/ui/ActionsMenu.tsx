@@ -10,6 +10,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useNavigateWithLoader } from "@/components/ui/useNavigateWithLoader";
+
 const emptySubscribe = () => () => {};
 
 export type ActionsMenuItem =
@@ -72,13 +74,11 @@ function coordsFromTrigger(
 export function ActionsMenu({
   items,
   label = "Actions",
-  trigger = "kebab",
 }: Readonly<{
   items: ActionsMenuItem[];
   label?: string;
-  /** A three-dot icon (default) or a text button reading "More". */
-  trigger?: "kebab" | "more";
 }>) {
+  const navigate = useNavigateWithLoader();
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
   const mounted = useSyncExternalStore(
@@ -192,7 +192,25 @@ export function ActionsMenu({
                     href={item.href}
                     role="menuitem"
                     className={`${itemClass} text-[var(--foreground)] hover:bg-[var(--surface-muted)]`}
-                    onClick={() => setOpen(false)}
+                    onClick={(event) => {
+                      setOpen(false);
+                      // Pages inside the app open without a full reload, with the loader.
+                      const isPlainClick =
+                        event.button === 0 &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey;
+                      if (
+                        !item.download &&
+                        item.href.startsWith("/") &&
+                        !item.href.startsWith("/api/") &&
+                        isPlainClick
+                      ) {
+                        event.preventDefault();
+                        navigate(item.href);
+                      }
+                    }}
                   >
                     {item.label}
                   </a>
@@ -241,13 +259,9 @@ export function ActionsMenu({
           }
           openMenu();
         }}
-        className={
-          trigger === "more"
-            ? "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-            : "inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-        }
+        className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
       >
-        {trigger === "more" ? "More" : <KebabIcon />}
+        <KebabIcon />
       </button>
       {menu}
     </>

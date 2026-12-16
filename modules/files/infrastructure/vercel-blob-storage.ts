@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { get, head, put } from "@vercel/blob";
+import { del, get, head, put } from "@vercel/blob";
 
 import { BLOB_KEY_PREFIX } from "@/modules/files/domain/pdf-rules";
 import type {
@@ -79,6 +79,13 @@ export const vercelBlobStorage: FileStorage = {
       fileName,
       mimeType: metadata.contentType || mimeType,
     };
+  },
+
+  async delete(fileKey: string): Promise<void> {
+    if (!fileKey || fileKey.includes("..")) {
+      throw new Error("Invalid file key.");
+    }
+    await del(toBlobPath(fileKey));
   },
 
   async read(fileKey: string): Promise<StoredFileBytes> {
