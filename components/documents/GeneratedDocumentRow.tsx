@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useTransition } from "react";
 
 import { useGlobalPending } from "@/components/app-shell/GlobalLoadingProvider";
+import { ActionsMenu, type ActionsMenuItem } from "@/components/ui/ActionsMenu";
 import { Chip } from "@/components/ui/Chip";
+import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
+import { deleteGeneratedDocumentAction } from "@/modules/documents/application/delete-generated-document-action";
+import { describeDocumentDelete } from "@/modules/documents/domain/document-delete";
 import { documentTypeTone } from "@/modules/documents/domain/documents-filters";
 
 import {
@@ -47,9 +51,79 @@ export function GeneratedDocumentRow({
     convertDocumentToPdfAction,
     initialState,
   );
-  useGlobalPending(isPending);
+  const [isStarting, startConvert] = useTransition();
+  useGlobalPending(isPending || isStarting);
+
+  const wording = describeDocumentDelete({
+    typeKey: doc.typeKey ?? "",
+    documentNumber: doc.documentNumber,
+    hasPdf: Boolean(doc.pdfFileKey),
+  });
+  const {
+    requestDelete,
+    isPending: isDeleting,
+    dialog,
+  } = useConfirmDelete({
+    title: `Delete ${doc.documentNumber}?`,
+    description: wording.description,
+    details: wording.details,
+    warning: wording.warning,
+    onDelete: () => deleteGeneratedDocumentAction(doc.id),
+  });
 
   const pdfFileKey = state.ok ? (state.pdfFileKey ?? doc.pdfFileKey) : doc.pdfFileKey;
+
+  function convertToPdf() {
+    const formData = new FormData();
+    formData.set("generatedDocumentId", doc.id);
+    if (lpoId) {
+      formData.set("lpoId", lpoId);
+    }
+    startConvert(() => formAction(formData));
+  }
+
+  const menuItems: ActionsMenuItem[] = [
+    {
+      kind: "link",
+      id: "download",
+      label: "Download Excel",
+      href: fileUrl(doc.fileKey, true),
+      download: true,
+    },
+  ];
+  if (doc.typeKey === "QUOTATION") {
+    menuItems.push({
+      kind: "link",
+      id: "edit",
+      label: "Edit",
+      href: `/documents/${doc.id}/edit`,
+    });
+  }
+  if (pdfFileKey) {
+    menuItems.push({
+      kind: "link",
+      id: "pdf",
+      label: "Download PDF",
+      href: fileUrl(pdfFileKey, true),
+      download: true,
+    });
+  } else {
+    menuItems.push({
+      kind: "button",
+      id: "convert",
+      label: isPending || isStarting ? "Converting…" : "Convert to PDF",
+      disabled: isPending || isStarting,
+      onSelect: convertToPdf,
+    });
+  }
+  menuItems.push({
+    kind: "button",
+    id: "delete",
+    label: "Delete",
+    tone: "danger",
+    disabled: isDeleting,
+    onSelect: requestDelete,
+  });
 
   return (
     <tr className="border-t border-[var(--border)] align-top">
@@ -87,34 +161,9 @@ export function GeneratedDocumentRow({
           by {doc.generatedByLabel}
         </span>
       </td>
-      <td data-label="Actions" className="px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <a href={fileUrl(doc.fileKey, true)} className="btn-secondary min-h-9">
-            Download
-          </a>
-          {doc.typeKey === "QUOTATION" ? (
-            <Link href={`/documents/${doc.id}/edit`} className="btn-secondary min-h-9">
-              Edit
-            </Link>
-          ) : null}
-          {pdfFileKey ? (
-            <a href={fileUrl(pdfFileKey, true)} className="btn-secondary min-h-9">
-              Download PDF
-            </a>
-          ) : (
-            <form action={formAction}>
-              <input type="hidden" name="generatedDocumentId" value={doc.id} />
-              {lpoId ? <input type="hidden" name="lpoId" value={lpoId} /> : null}
-              <button
-                type="submit"
-                disabled={isPending}
-                className="btn-secondary min-h-9"
-              >
-                {isPending ? "Converting…" : "Convert to PDF"}
-              </button>
-            </form>
-          )}
-        </div>
+      <td data-label="Actions" data-row-ignore className="px-4 py-3">
+        <ActionsMenu items={menuItems} label={`Actions for ${doc.documentNumber}`} />
+        {dialog}
         {state.message && !state.ok ? (
           <p className="mt-1 text-xs text-[var(--danger)]" role="status">
             {state.message}

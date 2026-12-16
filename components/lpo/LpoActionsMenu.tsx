@@ -5,7 +5,10 @@ import { useState } from "react";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
 import { ActionsMenu, type ActionsMenuItem } from "@/components/ui/ActionsMenu";
 import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
-import { deleteLpoAction } from "@/modules/lpo/application/delete-lpo-action";
+import {
+  deleteLpoAction,
+  getLpoDeleteImpactAction,
+} from "@/modules/lpo/application/delete-lpo-action";
 import { fileUrl } from "@/lib/files/file-url";
 
 export function LpoActionsMenu({
@@ -15,7 +18,6 @@ export function LpoActionsMenu({
   fileName,
   redirectTo,
   includeDocumentActions = true,
-  trigger,
 }: Readonly<{
   lpoId: string;
   lpoNumber: string;
@@ -25,14 +27,13 @@ export function LpoActionsMenu({
   redirectTo?: string;
   /** When false, only Delete stays in the ⋮ menu (detail page shows View/Download inline). */
   includeDocumentActions?: boolean;
-  /** "more" shows a text button reading More instead of the three-dot icon. */
-  trigger?: "kebab" | "more";
 }>) {
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const { requestDelete, isPending, dialog } = useConfirmDelete({
     title: `Delete LPO ${lpoNumber}?`,
     description:
-      "This permanently removes the LPO and related requirements/notifications. This cannot be undone.",
+      "This permanently deletes the LPO and everything linked to it. This cannot be undone.",
+    loadImpact: () => getLpoDeleteImpactAction(lpoId),
     onDelete: () => deleteLpoAction(lpoId),
     redirectTo,
   });
@@ -44,14 +45,15 @@ export function LpoActionsMenu({
       {
         kind: "button",
         id: "view",
-        label: "View",
+        label: "View LPO PDF",
         onSelect: () => setIsViewerOpen(true),
       },
       {
         kind: "link",
         id: "download",
-        label: "Download",
+        label: "Download LPO PDF",
         href: fileUrl(fileKey, true),
+        download: true,
       },
     );
   }
@@ -74,11 +76,7 @@ export function LpoActionsMenu({
 
   return (
     <>
-      <ActionsMenu
-        items={items}
-        label={`Actions for LPO ${lpoNumber}`}
-        trigger={trigger}
-      />
+      <ActionsMenu items={items} label={`Actions for LPO ${lpoNumber}`} />
       {dialog}
       {includeDocumentActions && fileKey && fileName && isViewerOpen ? (
         <DocumentViewer

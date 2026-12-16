@@ -170,7 +170,7 @@ export function ReceiveFabricForm({
       <div className="flex flex-col gap-2.5">
         <p className="text-sm font-semibold text-[var(--foreground)]">Fabric lines</p>
         <div className="overflow-x-auto">
-          <table className="table-stack w-full min-w-[640px] text-sm">
+          <table className="table-stack w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="text-left text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
                 <th scope="col" className="py-2 pr-3">

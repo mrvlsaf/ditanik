@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/app-shell/PageContainer";
 import { SectionLoading } from "@/components/app-shell/SectionLoading";
+import { ClickableRow } from "@/components/ui/ClickableRow";
 import { LpoActionsMenu } from "@/components/lpo/LpoActionsMenu";
 import { LpoStatusBadge } from "@/components/lpo/LpoStatusBadge";
 import { Chip } from "@/components/ui/Chip";
@@ -115,7 +116,11 @@ async function LpoDashboard({
                   </thead>
                   <tbody className="divide-y divide-[#eef0ea]">
                     {rows.map((lpo) => (
-                      <tr key={lpo.id} className="hover:bg-[#fafbf9]">
+                      <ClickableRow
+                        key={lpo.id}
+                        href={`/lpo/${lpo.id}`}
+                        className="hover:bg-[#fafbf9]"
+                      >
                         <td data-label="LPO" className="px-4 py-3">
                           <Link
                             href={`/lpo/${lpo.id}`}
@@ -165,7 +170,7 @@ async function LpoDashboard({
                             {lpo.isUrgent ? <Chip tone="purple">Urgent</Chip> : null}
                           </span>
                         </td>
-                        <td data-label="Actions" className="px-4 py-3">
+                        <td data-label="Actions" data-row-ignore className="px-4 py-3">
                           <span className="flex items-center gap-2">
                             <Link href={`/lpo/${lpo.id}`} className="btn-secondary">
                               Open
@@ -175,11 +180,10 @@ async function LpoDashboard({
                               lpoNumber={lpo.lpoNumber}
                               fileKey={lpo.originalFileKey}
                               fileName={lpo.originalFileName}
-                              trigger="more"
                             />
                           </span>
                         </td>
-                      </tr>
+                      </ClickableRow>
                     ))}
                   </tbody>
                 </table>

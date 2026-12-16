@@ -3,6 +3,7 @@
 import { useActionState, useTransition } from "react";
 
 import { useGlobalPending } from "@/components/app-shell/GlobalLoadingProvider";
+import { ActionsMenu } from "@/components/ui/ActionsMenu";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, FormMessage, INPUT_CLASS } from "@/components/ui/Field";
 import { formatMeters } from "@/modules/fabric/domain/fabric-glance";
@@ -72,18 +73,22 @@ export function ConsumptionRatesPanel({
                       {formatMeters(rate.metersPerUnit)}
                     </td>
                     <td data-label="Actions" className="px-4 py-3">
-                      <button
-                        type="button"
-                        disabled={isDeactivating}
-                        onClick={() => {
-                          startDeactivate(async () => {
-                            await deactivateConsumptionRateAction(rate.id);
-                          });
-                        }}
-                        className="btn-secondary min-h-9"
-                      >
-                        Deactivate
-                      </button>
+                      <ActionsMenu
+                        label={`Actions for ${rate.garmentName}`}
+                        items={[
+                          {
+                            kind: "button",
+                            id: "deactivate",
+                            label: "Deactivate",
+                            disabled: isDeactivating,
+                            onSelect: () => {
+                              startDeactivate(async () => {
+                                await deactivateConsumptionRateAction(rate.id);
+                              });
+                            },
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}

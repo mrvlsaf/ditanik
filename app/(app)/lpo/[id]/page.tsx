@@ -211,7 +211,7 @@ export default async function LpoDetailPage({
               What the client ordered
             </h2>
             <div className="overflow-x-auto">
-              <table className="table-stack w-full min-w-[640px] text-sm">
+              <table className="table-stack w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
                     <th className="py-2 pr-3">#</th>
@@ -405,7 +405,7 @@ export default async function LpoDetailPage({
 
           {generatedDocuments.length > 0 ? (
             <div className="overflow-x-auto border-t border-[var(--border)] pt-3">
-              <table className="table-stack w-full min-w-[480px] text-sm">
+              <table className="table-stack w-full min-w-[480px] text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-3">

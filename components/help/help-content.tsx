@@ -105,12 +105,12 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
     ],
     tips: [
-      "You can delete an LPO from the dashboard or detail page (confirmation required).",
+      "You can delete an LPO from the dashboard or detail page. The confirmation lists everything that goes with it, including its documents and files.",
       "You cannot assign until the LPO is Under Review. A normal LPO also needs its production PDF; an urgent LPO does not.",
       "Dashboard columns show production due and client delivery for operational tracking.",
       "Each LPO page has tabs (Summary, Lines, Dates, Fabric needed, Production and delivery, Documents). A green Next step banner at the top says what to do next, and links from notifications open the right tab.",
       "PDF auto-fill is calibrated to a specific client's LPO layout — always review auto-filled fields and line items before saving, especially for a new client's PO format.",
-      "Use Edit on the LPO detail page to correct client, dates, or line items. Once any document has been generated for an LPO, the LPO itself can no longer be deleted.",
+      "Use Edit on the LPO detail page to correct client, dates, or line items.",
     ],
   },
   {
@@ -212,7 +212,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
     ],
     tips: [
-      "Generated documents are the permanent audit trail — deleting an LPO is blocked once any document exists against it. Documents can't be edited after they're generated; to correct one, generate a new document.",
+      "Use Edit on a quotation to change it. Other documents can't be edited; generate a new one. Delete removes a document and its files for good, and its number is not reused. Tax invoices are legal records, so check with your accountant before deleting one that was sent.",
       "If Convert to PDF isn't available yet, the .xlsx download is the reliable option in the meantime.",
     ],
   },
@@ -248,7 +248,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
     ],
     tips: [
-      "Accessory and manufacturing invoices can be deleted from the More menu on their row. Tax invoices stay in Documents.",
+      "Accessory and manufacturing invoices can be deleted from the three-dot menu on their row. Tax invoices are deleted from Documents, with a warning first.",
       "Always check the VAT totals against your VAT return. They cover only the invoices recorded here.",
     ],
   },

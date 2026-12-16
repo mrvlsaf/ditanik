@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import type {
@@ -65,6 +65,11 @@ export const localFileStorage: FileStorage = {
   // No direct-browser-upload on local disk; clients check `isUsingBlobStorage()` first, and the Vercel payload cap does not apply in dev.
   async adopt(): Promise<StoredFile> {
     throw new Error("Direct file uploads are not supported by local disk storage.");
+  },
+
+  async delete(fileKey: string): Promise<void> {
+    assertSafeFileKey(fileKey);
+    await rm(path.join(UPLOAD_ROOT, fileKey), { force: true });
   },
 
   async read(fileKey: string): Promise<StoredFileBytes> {

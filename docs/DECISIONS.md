@@ -566,6 +566,23 @@ Deep links: `/lpo/{id}?action=assign|dates|complete` via `APP_BASE_URL` (fallbac
 
 ---
 
+## D-033 — Deleting documents and LPOs
+
+| | |
+|---|---|
+| **Date** | 2026-12-16 |
+| **Status** | accepted |
+
+**Context:** Generated documents could not be deleted, and an LPO with any document could not be deleted either, so the client could not clear test data or remove a mistaken order without editing the database.
+
+**Decision:** Every generated document gets a **Delete** button (Documents list and the LPO page). Deleting an LPO now deletes its documents too, in the same transaction. The confirm box for an LPO is built from a live count (`getLpoDeleteImpact`) and lists everything it removes: documents by type (and converted PDFs), the LPO PDFs, line items, expected-fabric entries, date changes, notifications and fabric variances. It also says what is kept: fabric movements stay in the ledger, unlinked from the LPO, so stock and manufacturer balances do not change. Tax invoices carry an extra red warning that they are legal records. Stored files (Excel, converted PDF, LPO PDFs) are removed from storage after the database commit, best effort: a failed file delete is logged and does not undo the delete. `FileStorage` gains `delete()`. Editing a quotation also removes the replaced file. Document numbers and the urgent LPO counter are never reused, so deletes leave gaps. Each delete writes an audit log entry (`DOCUMENT_DELETED`, `LPO_DELETED` with the deleted document numbers).
+
+**Alternatives:** Keep blocking LPO delete until each document is deleted by hand (rejected: slow for clearing data); block tax invoice deletion (rejected by the client, who chose a warning); typing the number to confirm (rejected by the client).
+
+**Consequences:** This supersedes the "editing or deleting generated documents (not offered)" note in D-030 and the "tax invoices are not deletable" note in D-032. Deleting an issued tax invoice can conflict with record-keeping rules, which is why the warning exists; the client's accountant should confirm their policy. A manufacturer with fabric history is still deactivated rather than removed.
+
+---
+
 ## How to add a new decision
 
 When you change something that would confuse a future reader (library, pattern, product rule, intentional omission), append **D-0XX** with the same sections. Prefer honesty about tradeoffs over marketing the choice.

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { deleteStoredFiles } from "@/modules/files/application/delete-stored-files";
 import { createGeneratedDocument } from "@/modules/documents/application/create-generated-document";
 import {
   independentDocumentSchema,
@@ -61,6 +62,7 @@ export async function editQuotationDocument(input: EditQuotationInput) {
       generatedAt: existing.generatedAt,
       replace: { id: existing.id, documentNumber: existing.documentNumber },
     });
+    await deleteStoredFiles([existing.fileKey, existing.pdfFileKey]);
     return { document, mode: "updated" as const };
   }
 
@@ -71,6 +73,7 @@ export async function editQuotationDocument(input: EditQuotationInput) {
     generatedAt: now,
     replace: { id: existing.id },
   });
+  await deleteStoredFiles([existing.fileKey, existing.pdfFileKey]);
   return {
     document,
     mode: "renumbered" as const,
