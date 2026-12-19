@@ -22,3 +22,10 @@ export const companyProfileSchema = z.object({
 });
 
 export type CompanyProfileValues = z.infer<typeof companyProfileSchema>;
+
+/**
+ * An edit to the profile: any subset of the fields. A field that is present is
+ * checked the same way as above; a field that is missing is left alone. Unknown
+ * fields are refused.
+ */
+export const companyProfileChangesSchema = companyProfileSchema.partial().strict();

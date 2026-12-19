@@ -2,6 +2,9 @@ import { PageContainer } from "@/components/app-shell/PageContainer";
 import { CompanyProfileForm } from "@/components/company/CompanyProfileForm";
 import { getCompanyProfile } from "@/modules/company/application/company-profile";
 
+/** Saving can wait on a sleeping database; give it more than the default time. */
+export const maxDuration = 60;
+
 export default async function CompanyProfilePage() {
   const profile = await getCompanyProfile();
 

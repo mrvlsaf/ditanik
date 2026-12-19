@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 
 import Link from "next/link";
 
@@ -13,29 +13,25 @@ import {
   TEXTAREA_CLASS,
 } from "@/components/ui/Field";
 
+import { saveCompanyProfileAction } from "@/modules/company/application/company-profile-action";
 import {
-  saveCompanyProfileAction,
-  type CompanyProfileActionState,
-} from "@/modules/company/application/company-profile-action";
+  COMPANY_PROFILE_FIELDS,
+  diffCompanyProfile,
+  type CompanyProfileFormValues,
+} from "@/modules/company/domain/company-profile-changes";
 
-const initialState: CompanyProfileActionState = { ok: false, message: null };
+export type { CompanyProfileFormValues };
 
-export type CompanyProfileFormValues = {
-  legalName: string;
-  trn: string;
-  addressLine1: string;
-  addressLine2: string;
-  phone: string;
-  email: string;
-  website: string;
-  bankName: string;
-  bankAccountName: string;
-  bankAccountNumber: string;
-  bankIban: string;
-  bankSwiftCode: string;
-  defaultTermsText: string;
-  defaultFooterText: string;
-};
+/** What the boxes on the page hold right now. */
+function readValues(form: HTMLFormElement): CompanyProfileFormValues {
+  const data = new FormData(form);
+  const values = {} as CompanyProfileFormValues;
+  for (const field of COMPANY_PROFILE_FIELDS) {
+    const value = data.get(field);
+    values[field] = typeof value === "string" ? value : "";
+  }
+  return values;
+}
 
 function TextField({
   name,
@@ -68,23 +64,53 @@ function TextField({
 /**
  * Single settings form for Deezano's own letterhead + bank details — the
  * constant "from" side of every generated Quotation, Invoice and
- * Delivery Note. Saves onto the one CompanyProfile row (upsert).
+ * Delivery Note. Saves onto the one CompanyProfile row, sending and writing
+ * only the fields that were edited.
  */
 export function CompanyProfileForm({
   defaults,
 }: Readonly<{ defaults: CompanyProfileFormValues }>) {
-  const [state, formAction, isPending] = useActionState(
-    saveCompanyProfileAction,
-    initialState,
-  );
+  const [saved, setSaved] = useState<CompanyProfileFormValues>(defaults);
+  const [changedCount, setChangedCount] = useState(0);
+  const [result, setResult] = useState<{ ok: boolean; message: string | null }>({
+    ok: false,
+    message: null,
+  });
+  const [isPending, startSave] = useTransition();
   useGlobalPending(isPending);
+
+  function onInput(event: FormEvent<HTMLFormElement>) {
+    const changes = diffCompanyProfile(saved, readValues(event.currentTarget));
+    setChangedCount(Object.keys(changes).length);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const changes = diffCompanyProfile(saved, readValues(event.currentTarget));
+    if (Object.keys(changes).length === 0) {
+      setResult({ ok: true, message: "Nothing has changed." });
+      return;
+    }
+    startSave(async () => {
+      const outcome = await saveCompanyProfileAction(changes);
+      setResult(outcome);
+      if (outcome.ok) {
+        setSaved((previous) => ({ ...previous, ...changes }));
+        setChangedCount(0);
+      }
+    });
+  }
 
   const grid =
     "grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]";
   const card = "surface-card flex flex-col gap-4 p-5";
 
   return (
-    <form action={formAction} className="flex flex-wrap items-start gap-6">
+    <form
+      onSubmit={onSubmit}
+      onInput={onInput}
+      className="flex flex-wrap items-start gap-6"
+    >
       <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-5">
         <section className={card} aria-labelledby="company-details">
           <h2 id="company-details" className="text-[17px] font-bold">
@@ -181,18 +207,24 @@ export function CompanyProfileForm({
         </section>
 
         <div className="flex flex-wrap items-center gap-3.5">
-          <button type="submit" disabled={isPending} className="btn-primary">
+          <button
+            type="submit"
+            disabled={isPending || changedCount === 0}
+            className="btn-primary"
+          >
             {isPending ? "Saving…" : "Save company profile"}
           </button>
-          {state.ok ? (
+          {result.ok ? (
             <p
               role="status"
               className="rounded-[10px] bg-[var(--brand-muted)] px-3.5 py-2 text-sm font-semibold text-[#2a4d33]"
             >
-              {state.message || "Saved. New documents will use these details."}
+              {result.message === "Company profile saved."
+                ? "Saved. New documents will use these details."
+                : result.message}
             </p>
           ) : (
-            <FormMessage ok={false} message={state.message} />
+            <FormMessage ok={false} message={result.message} />
           )}
         </div>
       </div>
