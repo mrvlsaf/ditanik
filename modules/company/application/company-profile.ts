@@ -1,8 +1,6 @@
 import { prisma } from "@/lib/db";
-import {
-  companyProfileSchema,
-  type CompanyProfileValues,
-} from "@/modules/company/schemas/company-profile";
+import type { CompanyProfileChanges } from "@/modules/company/domain/company-profile-changes";
+import { companyProfileChangesSchema } from "@/modules/company/schemas/company-profile";
 
 /**
  * CompanyProfile is a singleton settings row — there is exactly one, and it
@@ -10,55 +8,82 @@ import {
  */
 const COMPANY_PROFILE_ID = "singleton";
 
+/** Fields that may be cleared (saved as empty). Legal name may not. */
+const OPTIONAL_FIELDS = [
+  "trn",
+  "addressLine1",
+  "addressLine2",
+  "phone",
+  "email",
+  "website",
+  "bankName",
+  "bankAccountName",
+  "bankAccountNumber",
+  "bankIban",
+  "bankSwiftCode",
+  "defaultTermsText",
+  "defaultFooterText",
+] as const;
+
+type OptionalField = (typeof OPTIONAL_FIELDS)[number];
+
 export async function getCompanyProfile() {
   return prisma.companyProfile.findUnique({
     where: { id: COMPANY_PROFILE_ID },
   });
 }
 
-export type UpsertCompanyProfileInput = CompanyProfileValues & {
-  updatedByUserId: string;
-};
+/**
+ * Saves only the fields in `changes`; every other column stays exactly as it is.
+ * Returns how many fields were written. The very first save creates the row and
+ * needs the legal name.
+ */
+export async function saveCompanyProfileChanges(
+  changes: CompanyProfileChanges,
+  updatedByUserId: string,
+): Promise<number> {
+  const values = companyProfileChangesSchema.parse(changes);
 
-export async function upsertCompanyProfile(input: UpsertCompanyProfileInput) {
-  const values = companyProfileSchema.parse({
-    legalName: input.legalName,
-    trn: input.trn,
-    addressLine1: input.addressLine1,
-    addressLine2: input.addressLine2,
-    phone: input.phone,
-    email: input.email,
-    website: input.website,
-    bankName: input.bankName,
-    bankAccountName: input.bankAccountName,
-    bankAccountNumber: input.bankAccountNumber,
-    bankIban: input.bankIban,
-    bankSwiftCode: input.bankSwiftCode,
-    defaultTermsText: input.defaultTermsText,
-    defaultFooterText: input.defaultFooterText,
-  });
+  const data: { legalName?: string } & Partial<Record<OptionalField, string | null>> = {};
+  let count = 0;
+  if (values.legalName !== undefined) {
+    data.legalName = values.legalName;
+    count += 1;
+  }
+  for (const field of OPTIONAL_FIELDS) {
+    const value = values[field];
+    if (value !== undefined) {
+      data[field] = value.trim() || null;
+      count += 1;
+    }
+  }
+  if (count === 0) {
+    return 0;
+  }
 
-  const data = {
-    legalName: values.legalName,
-    trn: values.trn?.trim() || null,
-    addressLine1: values.addressLine1?.trim() || null,
-    addressLine2: values.addressLine2?.trim() || null,
-    phone: values.phone?.trim() || null,
-    email: values.email?.trim() || null,
-    website: values.website?.trim() || null,
-    bankName: values.bankName?.trim() || null,
-    bankAccountName: values.bankAccountName?.trim() || null,
-    bankAccountNumber: values.bankAccountNumber?.trim() || null,
-    bankIban: values.bankIban?.trim() || null,
-    bankSwiftCode: values.bankSwiftCode?.trim() || null,
-    defaultTermsText: values.defaultTermsText?.trim() || null,
-    defaultFooterText: values.defaultFooterText?.trim() || null,
-    updatedById: input.updatedByUserId,
-  };
-
-  return prisma.companyProfile.upsert({
+  const existing = await prisma.companyProfile.findUnique({
     where: { id: COMPANY_PROFILE_ID },
-    create: { id: COMPANY_PROFILE_ID, ...data },
-    update: data,
+    select: { id: true },
   });
+
+  if (existing) {
+    await prisma.companyProfile.update({
+      where: { id: COMPANY_PROFILE_ID },
+      data: { ...data, updatedById: updatedByUserId },
+    });
+    return count;
+  }
+
+  if (!values.legalName) {
+    throw new Error("Enter the legal name before saving the company profile.");
+  }
+  await prisma.companyProfile.create({
+    data: {
+      ...data,
+      id: COMPANY_PROFILE_ID,
+      legalName: values.legalName,
+      updatedById: updatedByUserId,
+    },
+  });
+  return count;
 }
